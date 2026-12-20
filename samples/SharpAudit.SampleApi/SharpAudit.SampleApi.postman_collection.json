@@ -1,0 +1,292 @@
+{
+  "info": {
+    "_postman_id": "7b2e6d1c-8c42-4c6f-9b2a-4c3f9a1d5e80",
+    "name": "SharpAudit.SampleApi",
+    "description": "End-to-end Postman collection for testing SharpAudit.SampleApi CRUD endpoints and verifying captured HTTP, service interception, and EF Core audit logs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5099",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "SharpAuditCount",
+      "value": "0",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create Product (Audited)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "pm.test('Created product has generated Id', function () {",
+              "    pm.expect(body.id).to.be.a('number').and.above(0);",
+              "    pm.expect(body.name).to.eql('Gaming Monitor');",
+              "});",
+              "",
+              "pm.collectionVariables.set('productId', String(body.id));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Correlation-Id",
+            "value": "postman-create-{{$timestamp}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Gaming Monitor\",\n  \"price\": 399.99,\n  \"internalCost\": 180.00,\n  \"apiSecret\": \"postman-secret-v1\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/products",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "products"
+          ]
+        },
+        "description": "Creates a product. Triggers AuditLoggingMiddleware, ProductService.CreateAsync interception, and EF Core Created tracking (with ApiSecret redacted to '***' and InternalCost omitted)."
+      },
+      "response": []
+    },
+    {
+      "name": "2. Get All Products (Skipped by Default)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response is an array of products', function () {",
+              "    pm.expect(pm.response.json()).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/products",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "products"
+          ]
+        },
+        "description": "Lists all products. Not persisted to AuditLogs because IsEnabledForGetRequests defaults to false."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Update Product (Audited Diff)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "pm.test('Product fields updated', function () {",
+              "    pm.expect(body.name).to.eql('4K Gaming Monitor');",
+              "    pm.expect(body.price).to.eql(449.99);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Correlation-Id",
+            "value": "postman-update-{{$timestamp}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"4K Gaming Monitor\",\n  \"price\": 449.99,\n  \"internalCost\": 190.00,\n  \"apiSecret\": \"postman-secret-v2\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/products/{{productId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "products",
+            "{{productId}}"
+          ]
+        },
+        "description": "Updates the product created in step 1. Captures ProductService.UpdateAsync and EF Core Updated property diffs (old vs new values, ApiSecret redacted, InternalCost omitted)."
+      },
+      "response": []
+    },
+    {
+      "name": "4. Delete Product (Audited)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-Correlation-Id",
+            "value": "postman-delete-{{$timestamp}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/products/{{productId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "products",
+            "{{productId}}"
+          ]
+        },
+        "description": "Deletes the product created in step 1. Captures ProductService.DeleteAsync and EF Core Deleted entity snapshot."
+      },
+      "response": []
+    },
+    {
+      "name": "5. Get Audit Logs (Inspect Captured Records)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const logs = pm.response.json();",
+              "pm.collectionVariables.set('SharpAuditCount', String(logs.length));",
+              "",
+              "pm.test('Audit logs captured POST, PUT, and DELETE without leaking secrets or InternalCost', function () {",
+              "    pm.expect(logs).to.be.an('array').and.not.be.empty;",
+              "    const rawText = pm.response.text();",
+              "    pm.expect(rawText).to.not.include('postman-secret-v1');",
+              "    pm.expect(rawText).to.not.include('postman-secret-v2');",
+              "",
+              "    const postLog = logs.find(l => l.httpMethod === 'POST' && l.url === '/products');",
+              "    pm.expect(postLog).to.not.be.undefined;",
+              "    pm.expect(postLog.actions.length).to.eql(1);",
+              "    pm.expect(postLog.entityChanges.length).to.eql(1);",
+              "",
+              "    const propChanges = postLog.entityChanges[0].propertyChanges;",
+              "    const internalCost = propChanges.find(p => p.propertyName === 'InternalCost');",
+              "    const apiSecret = propChanges.find(p => p.propertyName === 'ApiSecret');",
+              "    pm.expect(internalCost).to.be.undefined;",
+              "    pm.expect(apiSecret).to.not.be.undefined;",
+              "    pm.expect(apiSecret.newValue).to.eql('***');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/audit-logs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "audit-logs"
+          ]
+        },
+        "description": "Returns all persisted SharpAuditRecord rows including Actions, EntityChanges, and PropertyChanges. Decorated with [DisableAuditing] so it does not audit itself."
+      },
+      "response": []
+    },
+    {
+      "name": "6. Get Audit Logs Again (Verify No Self-Auditing)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('GET /audit-logs did not create a new audit log entry', function () {",
+              "    const previousCount = Number(pm.collectionVariables.get('SharpAuditCount'));",
+              "    const currentCount = pm.response.json().length;",
+              "    pm.expect(currentCount).to.eql(previousCount);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/audit-logs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "audit-logs"
+          ]
+        },
+        "description": "Calls GET /audit-logs a second time and verifies the total record count is unchanged."
+      },
+      "response": []
+    }
+  ]
+}

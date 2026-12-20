@@ -1,0 +1,26 @@
+## .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+coverage*/
+*.trx
+*.coverage
+
+## NuGet / Build Artifacts
+artifacts/
+*.nupkg
+*.snupkg
+
+## SQLite sample databases
+*.db
+*.db-shm
+*.db-wal
+
+## OS / Editor
+.DS_Store
+Thumbs.db
