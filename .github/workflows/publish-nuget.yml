@@ -1,0 +1,62 @@
+name: Publish NuGet Packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional package version override (e.g. 1.0.0). Leave empty to use Directory.Build.props.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  pack-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore SharpAudit.sln
+
+      - name: Build (Release)
+        run: dotnet build SharpAudit.sln -c Release --no-restore
+
+      - name: Test (Release)
+        run: dotnet test SharpAudit.sln -c Release --no-build
+
+      - name: Pack NuGet Packages
+        shell: bash
+        run: |
+          VERSION_ARG=""
+          if [ -n "${{ inputs.version }}" ]; then
+            VERSION_ARG="-p:PackageVersion=${{ inputs.version }}"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VERSION_ARG="-p:PackageVersion=${GITHUB_REF_NAME#v}"
+          fi
+          dotnet pack SharpAudit.sln -c Release --no-build -o ./nupkgs $VERSION_ARG
+
+      - name: Upload NuGet Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sharpaudit-nupkgs
+          path: ./nupkgs/*.nupkg
+
+      - name: Push to NuGet.org
+        if: ${{ secrets.NUGET_API_KEY != '' }}
+        run: dotnet nuget push "./nupkgs/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
