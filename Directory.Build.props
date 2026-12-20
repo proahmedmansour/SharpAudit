@@ -8,7 +8,8 @@
     <Authors>Ahmed Mansour</Authors>
     <RepositoryUrl>https://github.com/proahmedmansour/SharpAudit</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageProjectUrl>https://github.com/proahmedmansour/SharpAudit</PackageProjectUrl>
+    <PackageProjectUrl>https://proahmedmansour.github.io/SharpAudit/</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageTags>audit;audit-log;efcore;aspnetcore;dotnet</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
